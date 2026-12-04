@@ -58,6 +58,18 @@ dashboards:
         chart: assetAllocation
         <<: *half
 
+      - title: Investments, Value vs. Invested
+        chart: investmentsTrend
+        <<: *half
+        link: ../../balance_sheet/?conversion=at_value
+
+      - title: Fund Holdings
+        chart: fundHoldings
+        <<: *html
+        width: 50%
+        height: 380px
+        link: ../../commodities/
+
       - title: Income vs. Expenses
         chart: incomeVsExpenses
         <<: *full

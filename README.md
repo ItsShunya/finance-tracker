@@ -14,7 +14,7 @@ It follows the layout recommended by beangulp: importers, ledger and documents a
 
 - `config.py`: entry point. Sets up one importer per account and runs beangulp.
 - `src/`
-  - `importers/`: one importer per bank (CaixaBank, Paypal, Revolut, N26).
+  - `importers/`: one importer per bank (CaixaBank, Paypal, Revolut, N26, MyInvestor).
   - `readers/`: generic CSV and OFX readers the importers build on.
   - `transactions/`: turns the parsed rows into Beancount transactions and balances.
   - `util/`: small helpers.
@@ -57,20 +57,38 @@ Everything goes through `make`; run it without arguments to see the targets. At 
    ```
    This writes `ledger/<Bank>/<year>/<month>-<bank>.bean` for every bank with a document. Banks with no document, or with a `.bean` already there, are skipped, so it never overwrites a month you've already reviewed. Use `MONTH=YYYY-MM` for another month, or `make extract-<bank>` for a single bank.
 4. Review the new files. [smart_importer](https://github.com/beancount/smart_importer) fills in the categories and payees based on the existing ledger, but it gets some wrong. Then include the months in the year's file.
-5. Check the ledger and look at it locally:
+5. Fetch the fund prices since the last run (see [Investments](#investments)):
+   ```bash
+   make prices
+   ```
+6. Check the ledger and look at it locally:
    ```bash
    make check
    make fava   # http://localhost:5000
    ```
-6. Commit in `ledger/` and `documents/`, bump the submodules here and `make deploy`.
+7. Commit in `ledger/` and `documents/`, bump the submodules here and `make deploy`.
 
 `make identify` is handy when a new file isn't picked up: it shows which importer matches each document.
+
+## Investments
+
+The index funds I hold at MyInvestor are commodities named by their ISIN, bought into `Assets:EU:MyInvestor:Funds` at cost. Each one has a `price` source in `ledger/accounts.bean` pointing at the fund's Yahoo ticker, which you can find by searching the ISIN on Yahoo Finance:
+
+```beancount
+2026-11-01 commodity IE00BYX5NX33
+  name: "Fidelity MSCI World"
+  price: "EUR:yahoo/0P0001CLDK.F"
+```
+
+`make prices` runs [bean-price](https://github.com/beancount/beanprice) and appends one price per weekday since the last one to `ledger/prices.bean`. Fava and the dashboards use them to value the funds, so the gains show up without logging anything by hand. MyInvestor doesn't export a price history, which is why the prices come from Yahoo.
+
+To add a fund, add its commodity like the one above and its name, as it appears in the MyInvestor export, to `funds` in `config.py`.
 
 ## Dashboards
 
 `dashboards/` has two [fava-dashboards](https://github.com/andreasgerstmayr/fava-dashboards), shown under *Dashboards* in Fava:
 
-- **Overview**: net worth, assets and liabilities over time, income vs. expenses, monthly P&L, savings rate and expenses by category.
+- **Overview**: net worth, assets and liabilities over time, the funds' value against what I paid for them and each fund's gain, income vs. expenses, monthly P&L, savings rate and expenses by category.
 - **Monthly**: where the money went in a single month, compared with previous months, plus top payees, largest expenses and budgets. It shows the latest month by default; use the time filter or the links at the top to pick another one.
 
 `dashboards.yaml` has the layout and `dashboards.js` the queries and charts. Settings like the asset groups are at the top of `dashboards.js`.

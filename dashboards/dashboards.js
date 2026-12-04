@@ -4,6 +4,9 @@
 // `return`. Every panel calls `utils.render(...)`, which looks up the panel's
 // `chart:` name in PANELS at the bottom of the file.
 
+// Accounts that hold funds, for the Investments group and panels.
+const INVESTMENTS = /^Assets:[^:]+:[^:]+:Funds$/;
+
 const CONFIG = {
   // First matching regex wins, anything else ends up in "Other".
   assetGroups: [
@@ -11,6 +14,7 @@ const CONFIG = {
     ["Cash", /^Assets:([^:]+:[^:]+:Checking|Zero-Sum-Accounts:.*|ZSA-Matched:.*)$/],
     ["Savings", /^Assets:[^:]+:[^:]+:Saving$/],
     ["Real Estate", /^Assets:RealEstate(:|$)/],
+    ["Investments", INVESTMENTS],
     ["Crypto", /^Assets:Crypto(:|$)/],
   ],
   liabilityGroups: [
@@ -156,6 +160,19 @@ const BQL = {
   prices: (ccy) => `
     SELECT date, currency, number(amount) AS price
     FROM #prices WHERE currency(amount) = '${ccy}'`,
+
+  // What was paid for the funds bought (or sold, at their cost) each month.
+  invested: `
+    SELECT year, month, SUM(number(cost(position))) AS cost
+    WHERE account ~ '${INVESTMENTS.source}'
+    GROUP BY year, month`,
+
+  holdings: `
+    SELECT currency, SUM(number) AS units, SUM(number(cost(position))) AS cost
+    WHERE account ~ '${INVESTMENTS.source}'
+    GROUP BY currency`,
+
+  commodityNames: `SELECT name AS currency, meta['name'] AS name FROM #commodities`,
 
   flows: (ccy, where = "") => `
     SELECT year, month, account, CONVERT(SUM(position), '${ccy}', LAST(date)) AS value
@@ -568,6 +585,74 @@ const PANELS = {
     );
     chart.grid.right = 120; // room for the labels
     return chart;
+  },
+
+  // The gap between the lines is the unrealized gain.
+  async investmentsTrend(ctx) {
+    const [{ months, accounts }, rows] = await Promise.all([balances(ctx), query(ctx.ext, BQL.invested)]);
+    const funds = Object.keys(accounts).filter((a) => INVESTMENTS.test(a));
+    const value = months.map((_, i) => sum(funds.map((a) => accounts[a][i])));
+    const bought = new Map(rows.map((r) => [monthKey(r.year, r.month), r.cost]));
+    let total = 0;
+    const invested = months.map((m) => (total += bought.get(m) ?? 0));
+
+    // Start at the first month with funds.
+    const start = Math.max(invested.findIndex((v) => Math.abs(v) >= 0.5), 0);
+    const shown = months.slice(start);
+    const showSymbol = shown.length === 1; // a single month has no line to draw
+    return monthlyChart(
+      ctx.ledger,
+      shown,
+      [
+        line("Market value", value.slice(start), COLOR.up, { showSymbol }),
+        { ...dashedLine("Invested", invested.slice(start)), showSymbol },
+      ],
+      {
+        // No zero baseline, so the gap is visible, and whole euros on the axis
+        // because the compact "€5K" labels would all look the same.
+        yAxis: { scale: true },
+        yFormatter: currencyFormatter(ctx.ledger.ccy),
+        onClick: (month) => openLink(ctx.helpers, `../../balance_sheet/?time=${month}&conversion=at_value`),
+      },
+    );
+  },
+
+  async fundHoldings(ctx) {
+    const { ext, ledger } = ctx;
+    const money = currencyFormatter(ledger.ccy, 2);
+    const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+    const [rows, priceRows, names] = await Promise.all([
+      query(ext, BQL.holdings),
+      query(ext, BQL.prices(ledger.ccy)),
+      query(ext, BQL.commodityNames),
+    ]);
+    const price = makePricer(priceRows, ledger.ccy);
+    const nameOf = Object.fromEntries(names.map((r) => [r.currency, r.name]));
+    const funds = rows
+      .filter((r) => Math.abs(r.units) > 1e-9)
+      .map((r) => ({ ...r, name: nameOf[r.currency] ?? r.currency, value: r.units * price(r.currency, ledger.dateLast) }))
+      .sort((a, b) => b.value - a.value);
+    const total = { name: "Total", cost: sum(funds.map((f) => f.cost)), value: sum(funds.map((f) => f.value)) };
+
+    // Details go on a second, smaller line to keep the table narrow.
+    const muted = `var(--text-color-lighter, ${THEME.textMuted})`;
+    const sub = (html) => (html ? `<div style="font-size:12px; color:${muted};">${html}</div>` : "");
+    const bold = (r, html) => (r === total ? `<strong>${html}</strong>` : html);
+    // Same ▲/▼ and colors as the notes under the KPI tiles.
+    const gain = (r) => {
+      const diff = r.value - r.cost;
+      const color = diff >= 0 ? THEME.good : THEME.bad;
+      return `<span style="color:${color}">${diff >= 0 ? "▲ +" : "▼ −"}${money(Math.abs(diff))}</span>${sub(percent.format(diff / r.cost))}`;
+    };
+    return htmlTable(
+      [
+        { label: "Fund", html: (r) => bold(r, escapeHtml(r.name)) + sub(escapeHtml(r.currency)) },
+        { label: "Value", align: "right", html: (r) => bold(r, money(r.value)) + sub(`${money(r.cost)} invested`) },
+        { label: "Gain", align: "right", html: gain },
+        { label: "Weight", align: "right", html: (r) => formatPercent(r.value / total.value) },
+      ],
+      funds.length ? [...funds, total] : [],
+    );
   },
 
   async incomeVsExpenses(ctx) {
