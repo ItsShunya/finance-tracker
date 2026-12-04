@@ -23,13 +23,15 @@ define extract
 endef
 
 .PHONY: help caixabank-ofx identify extract extract-caixabank extract-paypal \
-	extract-revolut extract-n26 check lint test test-generate fava deploy restart shell
+	extract-revolut extract-n26 extract-myinvestor prices check lint test \
+	test-generate fava deploy restart shell
 
 help:
 	@echo "make caixabank-ofx IN=file  convert a CaixaBank CSB43 export to OFX"
 	@echo "make identify               check the importers find the documents"
 	@echo "make extract                extract every bank for MONTH (default $(MONTH))"
-	@echo "make extract-<bank>         caixabank, paypal, revolut or n26"
+	@echo "make extract-<bank>         caixabank, paypal, revolut, n26 or myinvestor"
+	@echo "make prices                 fetch the daily fund prices since the last run"
 	@echo "make check                  run bean-check on the ledger"
 	@echo "make lint                   run ruff, same as CI"
 	@echo "make test                   check the importers against the samples in tests/"
@@ -45,7 +47,8 @@ caixabank-ofx:
 identify:
 	uv run config.py identify documents
 
-extract: extract-caixabank extract-paypal extract-revolut extract-n26
+extract: extract-caixabank extract-paypal extract-revolut extract-n26 \
+	extract-myinvestor
 
 extract-caixabank:
 	$(call extract,documents/CaixaBank/$(MONTH)-CaixaBank.ofx,ledger/Caixabank/$(YEAR)/$(MONTH)-caixabank.bean)
@@ -59,6 +62,15 @@ extract-revolut:
 extract-n26:
 	$(call extract,documents/N26/Checking/$(MONTH)-N26_Checking.csv,ledger/N26/Checking/$(YEAR)/$(MONTH)-n26.bean)
 	$(call extract,documents/N26/Savings/$(MONTH)-N26_Saving.csv,ledger/N26/Saving/$(YEAR)/$(MONTH)-n26.bean)
+
+extract-myinvestor:
+	$(call extract,documents/MyInvestor/$(MONTH)-MyInvestor.csv,ledger/MyInvestor/$(YEAR)/$(MONTH)-myinvestor.bean)
+
+# Appends the fund prices missing since the last price in the ledger, one
+# per weekday, for every commodity with a `price:` source in accounts.bean.
+# Yahoo repeats the last price on days it doesn't have yet, uniq drops them.
+prices:
+	uv run bean-price --update ledger/main.bean | uniq >> ledger/prices.bean
 
 check:
 	uv run bean-check ledger/main.bean
