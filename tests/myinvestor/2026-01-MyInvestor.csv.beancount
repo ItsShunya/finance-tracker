@@ -1,0 +1,25 @@
+;; Account: Assets:EU:MyInvestor:Checking
+;; Date: 
+;; Name: 
+
+2026-01-14 * "Aportacion" "Aportacion"
+  filing_account: "Assets:EU:MyInvestor:Checking"
+  Assets:EU:MyInvestor:Checking  1000 EUR
+
+2026-01-15 * "PROMOCION AMIGO INV" "PROMOCION AMIGO INV"
+  filing_account: "Assets:EU:MyInvestor:Checking"
+  Assets:EU:MyInvestor:Checking  -1.90 EUR
+
+2026-01-15 * "PROMOCION AMIGO INV" "PROMOCION AMIGO INV"
+  filing_account: "Assets:EU:MyInvestor:Checking"
+  Assets:EU:MyInvestor:Checking  10 EUR
+
+2026-01-20 * "VANGUARD GLOBAL BOND INDEX EUR" "VANGUARD GLOBAL BOND INDEX EUR"
+  filing_account: "Assets:EU:MyInvestor:Checking"
+  Assets:EU:MyInvestor:Checking  -299.40 EUR
+  Assets:EU:MyInvestor:Funds           0 IE00B18GC888 {}
+
+2026-01-20 * "FIDELITY MSCI WORLD INDEX P AC" "FIDELITY MSCI WORLD INDEX P AC"
+  filing_account: "Assets:EU:MyInvestor:Checking"
+  Assets:EU:MyInvestor:Checking  -699.99 EUR
+  Assets:EU:MyInvestor:Funds           0 IE00BYX5NX33 {}

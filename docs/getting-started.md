@@ -25,6 +25,7 @@ documents/
 ├── CaixaBank/2026-10-CaixaBank.ofx
 ├── Paypal/2026-10-Paypal.csv
 ├── Revolut/2026-10-Revolut.csv
+├── MyInvestor/2026-10-MyInvestor.csv
 └── N26/
     ├── Checking/2026-10-N26_Checking.csv
     └── Savings/2026-10-N26_Saving.csv
@@ -55,6 +56,7 @@ ledger/
 ├── accounts.bean    commodities and open directives
 ├── opening.bean     opening balances
 ├── budget.bean      fava budgets
+├── prices.bean      daily fund prices, written by `make prices`
 └── Caixabank/
     └── 2026/
         ├── 2026-caixabank.bean      includes the months
@@ -69,6 +71,7 @@ include "options.bean"
 include "accounts.bean"
 include "budget.bean"
 include "opening.bean"
+include "prices.bean"
 
 include "Caixabank/2026/2026-caixabank.bean"
 include "Paypal/2026/2026-paypal.bean"
@@ -103,9 +106,12 @@ Every month:
    ```
 
    You can delete the `****` header line and the `filing_account` metadata if you like.
-5. Add the months to the year files. In January, create the year file and include it in `main.bean`.
-6. `make check` until it's clean, then `make fava` to look at it on http://localhost:5000.
-7. Commit in `ledger/` and `documents/`, then commit the submodule bump here.
+
+   Fund purchases from MyInvestor come out with `0` units, because the export only has the amount. Put in the units MyInvestor shows; until then `make check` says the transaction doesn't balance.
+5. `make prices` to fetch the fund prices since the last run. Skip it if you don't track funds.
+6. Add the months to the year files. In January, create the year file and include it in `main.bean`.
+7. `make check` until it's clean, then `make fava` to look at it on http://localhost:5000.
+8. Commit in `ledger/` and `documents/`, then commit the submodule bump here.
 
 To redo a month, delete its `.bean` and run `make extract` again.
 
@@ -123,4 +129,4 @@ The container doesn't keep the ledger when it's recreated, so run `make deploy` 
 
 ## 7. Dashboards
 
-The asset and liability groups at the top of `dashboards/dashboards.js` match my account names. Change the regexes to yours, and `pinnedCategories` to your main expense categories.
+The asset and liability groups at the top of `dashboards/dashboards.js` match my account names. Change the regexes to yours, and `pinnedCategories` to your main expense categories. `INVESTMENTS` is the regex for the accounts that hold funds, used by the Investments group and the two fund panels.

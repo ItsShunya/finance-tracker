@@ -11,7 +11,7 @@ from os import path
 import beangulp
 from smart_importer import PredictPayees, PredictPostings
 
-from src.importers import caixabank, n26, paypal, revolut
+from src.importers import caixabank, myinvestor, n26, paypal, revolut
 
 # beancount doesn't run from this directory
 sys.path.insert(0, path.join(path.dirname(__file__)))
@@ -47,6 +47,22 @@ IMPORTERS = {
         {
             "main_account": "Assets:EU:N26:Saving",
             "filename_pattern": r"^\d{4}-\d{2}-N26_Saving\.csv$",
+        }
+    ),
+    "myinvestor": myinvestor.MyInvestorImporter(
+        {
+            "main_account": "Assets:EU:MyInvestor:Checking",
+            "filename_pattern": r"^\d{4}-\d{2}-MyInvestor\.csv$",
+            "funds_account": "Assets:EU:MyInvestor:Funds",
+            # Fund name as it appears in the export -> ISIN. The ISIN is the
+            # commodity in the ledger, see accounts.bean.
+            "funds": {
+                "FIDELITY MSCI WORLD INDEX P AC": "IE00BYX5NX33",
+                "VANGUARD EMERG MARKETS STOCK E": "IE0031786696",
+                "VANGUARD GLOB SMALL CAP INDEX": "IE00B42W4L06",
+                "VANGUARD GLOBAL BOND INDEX EUR": "IE00B18GC888",
+                "ISHARES EURO GOVERNM BND INDEX": "IE00BD0NC037",
+            },
         }
     ),
 }
