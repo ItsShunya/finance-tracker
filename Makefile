@@ -14,25 +14,27 @@ SHELL := bash
 
 EXTRACT = uv run config.py extract -e ledger/main.bean
 
-# $(call extract,document,bean): skips if the document is missing or the bean
-# already exists, so reviewed files are never overwritten.
+# $(call extract,documents,bean): skips if there are no documents or the bean
+# already exists, so reviewed files are never overwritten. The documents can be
+# a pattern, for months with several files.
 define extract
-	@if [ ! -e $(1) ]; then echo "skip: no $(1)"; \
+	@if [ -z "$(wildcard $(1))" ]; then echo "skip: no $(1)"; \
 	elif [ -e $(2) ]; then echo "skip: $(2) already exists"; \
-	else mkdir -p $(dir $(2)) && $(EXTRACT) -o $(2) $(1); fi
+	else mkdir -p $(dir $(2)) && $(EXTRACT) -o $(2) $(wildcard $(1)); fi
 endef
 
 .PHONY: help caixabank-ofx payflow-csv identify extract extract-caixabank \
 	extract-paypal extract-revolut extract-n26 extract-myinvestor \
-	extract-payflow format prices check lint test test-generate fava deploy \
-	restart shell
+	extract-payflow extract-paycheck format prices check lint test \
+	test-generate fava deploy restart shell
 
 help:
 	@echo "make caixabank-ofx IN=file  convert a CaixaBank CSB43 export to OFX"
 	@echo "make payflow-csv IN=files   read Payflow screenshots into a CSV per month"
 	@echo "make identify               check the importers find the documents"
 	@echo "make extract                extract every bank for MONTH (default $(MONTH))"
-	@echo "make extract-<bank>         caixabank, paypal, revolut, n26, myinvestor or payflow"
+	@echo "make extract-<bank>         caixabank, paypal, revolut, n26, myinvestor, payflow"
+	@echo "                            or paycheck"
 	@echo "make format                 line up the amounts in MONTH's files"
 	@echo "make prices                 fetch the daily fund prices since the last run"
 	@echo "make check                  run bean-check on the ledger"
@@ -56,7 +58,7 @@ identify:
 	uv run config.py identify documents
 
 extract: extract-caixabank extract-paypal extract-revolut extract-n26 \
-	extract-myinvestor extract-payflow
+	extract-myinvestor extract-payflow extract-paycheck
 
 extract-caixabank:
 	$(call extract,documents/CaixaBank/$(MONTH)-CaixaBank.ofx,ledger/Caixabank/$(YEAR)/$(MONTH)-caixabank.bean)
@@ -76,6 +78,10 @@ extract-myinvestor:
 
 extract-payflow:
 	$(call extract,documents/Payflow/$(MONTH)-Payflow.csv,ledger/Payflow/$(YEAR)/$(MONTH)-payflow.bean)
+
+# Some months have an extra pay besides the payslip.
+extract-paycheck:
+	$(call extract,documents/Paycheck/$(MONTH)_*.pdf,ledger/Paycheck/$(YEAR)/$(MONTH)-paycheck.bean)
 
 # Appends the fund prices missing since the last price in the ledger, one
 # per weekday, for every commodity with a `price:` source in accounts.bean.

@@ -27,6 +27,7 @@ documents/
 ├── Revolut/2026-10-Revolut.csv
 ├── MyInvestor/2026-10-MyInvestor.csv
 ├── Payflow/2026-10-Payflow.csv      made from screenshots by make payflow-csv
+├── Paycheck/2026-10_Payslip.pdf     payslips, see the README
 └── N26/
     ├── Checking/2026-10-N26_Checking.csv
     └── Savings/2026-10-N26_Saving.csv

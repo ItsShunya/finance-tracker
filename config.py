@@ -11,7 +11,15 @@ from os import path
 import beangulp
 from smart_importer import PredictPayees, PredictPostings
 
-from src.importers import caixabank, myinvestor, n26, payflow, paypal, revolut
+from src.importers import (
+    caixabank,
+    myinvestor,
+    n26,
+    paycheck,
+    payflow,
+    paypal,
+    revolut,
+)
 
 # beancount doesn't run from this directory
 sys.path.insert(0, path.join(path.dirname(__file__)))
@@ -71,6 +79,25 @@ IMPORTERS = {
             "main_account": "Liabilities:Payflow",
             "filename_pattern": r"^\d{4}-\d{2}-Payflow\.csv$",
             "currency": "EUR",
+        }
+    ),
+    # The net pay is matched with the salary deposit in the bank, which
+    # goes to the same zero-sum account.
+    "paycheck": paycheck.PaycheckImporter(
+        {
+            "main_account": "Assets:Zero-Sum-Accounts:Payroll",
+            "filename_pattern": r"^\d{4}-\d{2}_.*\.pdf$",
+            "currency": "EUR",
+            "income_account": "Income:Salary",
+            "deductions": {
+                r"I\.R\.P\.F\.|Imp\.Ingr": "Expenses:Financial:Taxes:IRPF",
+                r"COTIZACION": "Expenses:Financial:Taxes:SocialSecurity",
+            },
+            # The Payflow card is paid off by the next month's payslip.
+            "in_kind": {
+                r"Ticket": "Liabilities:Payflow",
+                r"Seguro": "Expenses:Health:Insurance",
+            },
         }
     ),
 }

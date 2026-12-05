@@ -14,7 +14,7 @@ It follows the layout recommended by beangulp: importers, ledger and documents a
 
 - `config.py`: entry point. Sets up one importer per account and runs beangulp.
 - `src/`
-  - `importers/`: one importer per bank (CaixaBank, Paypal, Revolut, N26, MyInvestor, Payflow).
+  - `importers/`: one importer per bank (CaixaBank, Paypal, Revolut, N26, MyInvestor, Payflow), plus one for the payslips.
   - `converters/`: turns the Payflow screenshots into CSV, since the app has no export.
   - `readers/`: generic CSV and OFX readers the importers build on.
   - `transactions/`: turns the parsed rows into Beancount transactions and balances.
@@ -49,7 +49,7 @@ uv sync
 
 Everything goes through `make`; run it without arguments to see the targets. At the start of every month:
 
-1. Download last month's statements into `documents/<Bank>/`, named `YYYY-MM-<Bank>.<ext>`. Payflow has no export, so take screenshots of the month in the app instead (see [Payflow](#payflow)).
+1. Download last month's statements into `documents/<Bank>/`, named `YYYY-MM-<Bank>.<ext>`, and the payslip into `documents/Paycheck/` (see [Payslips](#payslips)). Payflow has no export, so take screenshots of the month in the app instead (see [Payflow](#payflow)).
 2. CaixaBank only exports Norma 43 (CSB43), so convert it to OFX, and turn the Payflow screenshots into CSV:
    ```bash
    make caixabank-ofx IN=~/Downloads/<file>
@@ -100,7 +100,13 @@ make payflow-csv IN="~/Downloads/Screenshot_*.jpg"
 
 writes `documents/Payflow/YYYY-MM-Payflow.csv` for every month in them. It checks each month's payments against the summary and warns if they don't add up, which means a screenshot is missing or something was misread. Have a look at the CSV before importing it: long names come out cut, like in the app.
 
-The importer books each payment on `Liabilities:Payflow` at its full price, not the "Your cost" the app shows, because the tax saving already shows up in the payroll as less IRPF. The CSV keeps "Your cost" and "Saved" anyway.
+The importer books each payment on `Liabilities:Payflow` at its full price, not the "Your cost" the app shows, because the tax saving already shows up in the payroll as less IRPF. The CSV keeps "Your cost" and "Saved" anyway. The next month's payslip pays it off.
+
+## Payslips
+
+The payslips (nóminas) go in `documents/Paycheck/`, named `YYYY-MM_<anything>.pdf`, and `make extract` picks them up like the statements. `src/importers/paycheck` reads the usual Spanish layout and books each payslip as one transaction: the gross pay on `Income:Salary`, the IRPF and Social Security withheld as expenses, what was paid in kind (the Payflow card, the health insurance) on its account, and the net pay on `Assets:Zero-Sum-Accounts:Payroll`.
+
+The salary deposit in the bank goes to that same zero-sum account instead of `Income:Salary`, so the two cancel out and the income isn't counted twice. Anything left on it is a payslip or a deposit missing its other half. The importer refuses a payslip whose concepts don't add up to the net pay. Scanned payslips have no text to read, so type those in by hand.
 
 ## Dashboards
 
