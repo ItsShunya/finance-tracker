@@ -24,8 +24,8 @@ endef
 
 .PHONY: help caixabank-ofx payflow-csv identify extract extract-caixabank \
 	extract-paypal extract-revolut extract-n26 extract-myinvestor \
-	extract-payflow prices check lint test test-generate fava deploy restart \
-	shell
+	extract-payflow format prices check lint test test-generate fava deploy \
+	restart shell
 
 help:
 	@echo "make caixabank-ofx IN=file  convert a CaixaBank CSB43 export to OFX"
@@ -33,6 +33,7 @@ help:
 	@echo "make identify               check the importers find the documents"
 	@echo "make extract                extract every bank for MONTH (default $(MONTH))"
 	@echo "make extract-<bank>         caixabank, paypal, revolut, n26, myinvestor or payflow"
+	@echo "make format                 line up the amounts in MONTH's files"
 	@echo "make prices                 fetch the daily fund prices since the last run"
 	@echo "make check                  run bean-check on the ledger"
 	@echo "make lint                   run ruff, same as CI"
@@ -79,6 +80,13 @@ extract-payflow:
 # Appends the fund prices missing since the last price in the ledger, one
 # per weekday, for every commodity with a `price:` source in accounts.bean.
 # Yahoo repeats the last price on days it doesn't have yet, uniq drops them.
+FORMAT_FILES = $(wildcard ledger/*/$(YEAR)/$(MONTH)-*.bean \
+	ledger/N26/*/$(YEAR)/$(MONTH)-*.bean)
+
+# Lines up the amounts in MONTH's files, see src/util/align.py.
+format:
+	uv run python -m src.util.align $(FORMAT_FILES)
+
 prices:
 	uv run bean-price --update ledger/main.bean | uniq >> ledger/prices.bean
 

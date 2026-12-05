@@ -60,7 +60,7 @@ Everything goes through `make`; run it without arguments to see the targets. At 
    make extract
    ```
    This writes `ledger/<Bank>/<year>/<month>-<bank>.bean` for every bank with a document. Banks with no document, or with a `.bean` already there, are skipped, so it never overwrites a month you've already reviewed. Use `MONTH=YYYY-MM` for another month, or `make extract-<bank>` for a single bank.
-4. Review the new files. [smart_importer](https://github.com/beancount/smart_importer) fills in the categories and payees based on the existing ledger, but it gets some wrong. Then include the months in the year's file.
+4. Review the new files. [smart_importer](https://github.com/beancount/smart_importer) fills in the categories and payees based on the existing ledger, but it gets some wrong. `make format` lines the amounts up like the rest of the ledger. Then include the months in the year's file.
 5. Fetch the fund prices since the last run (see [Investments](#investments)):
    ```bash
    make prices
