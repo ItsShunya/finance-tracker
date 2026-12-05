@@ -11,7 +11,7 @@ from os import path
 import beangulp
 from smart_importer import PredictPayees, PredictPostings
 
-from src.importers import caixabank, myinvestor, n26, paypal, revolut
+from src.importers import caixabank, myinvestor, n26, payflow, paypal, revolut
 
 # beancount doesn't run from this directory
 sys.path.insert(0, path.join(path.dirname(__file__)))
@@ -63,6 +63,14 @@ IMPORTERS = {
                 "VANGUARD GLOBAL BOND INDEX EUR": "IE00B18GC888",
                 "ISHARES EURO GOVERNM BND INDEX": "IE00BD0NC037",
             },
+        }
+    ),
+    # Made from screenshots of the app, see src/converters/payflow.py.
+    "payflow": payflow.PayflowImporter(
+        {
+            "main_account": "Liabilities:Payflow",
+            "filename_pattern": r"^\d{4}-\d{2}-Payflow\.csv$",
+            "currency": "EUR",
         }
     ),
 }

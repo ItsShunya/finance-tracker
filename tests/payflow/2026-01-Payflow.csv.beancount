@@ -1,0 +1,38 @@
+;; Account: Liabilities:Payflow
+;; Date: 
+;; Name: 
+
+2026-01-02 * "TRATTORIA ROMA" "TRATTORIA ROMA"
+  filing_account: "Liabilities:Payflow"
+  time: "13:30"
+  Liabilities:Payflow  -32.60 EUR
+
+2026-01-09 * "METRO BARCELONA" "METRO BARCELONA"
+  filing_account: "Liabilities:Payflow"
+  time: "18:36"
+  Liabilities:Payflow  -23.00 EUR
+
+2026-01-09 * "METRO BARCELONA" "METRO BARCELONA"
+  filing_account: "Liabilities:Payflow"
+  time: "18:36"
+  Liabilities:Payflow  -23.00 EUR
+
+2026-01-15 * "Just Eat Spain, S.L" "Just Eat Spain, S.L"
+  filing_account: "Liabilities:Payflow"
+  time: "20:48"
+  Liabilities:Payflow  -23.75 EUR
+
+2026-01-22 * "TMB APP" "TMB APP"
+  filing_account: "Liabilities:Payflow"
+  time: "08:41"
+  Liabilities:Payflow  -12.55 EUR
+
+2026-01-22 * "BAR CENTRAL" "BAR CENTRAL"
+  filing_account: "Liabilities:Payflow"
+  time: "14:02"
+  Liabilities:Payflow  -11.90 EUR
+
+2026-01-28 * "PIZZERIA LUNA" "PIZZERIA LUNA"
+  filing_account: "Liabilities:Payflow"
+  time: "21:05"
+  Liabilities:Payflow  -18.40 EUR

@@ -1,0 +1,8 @@
+;; Account: Liabilities:Payflow
+;; Date: 
+;; Name: 
+
+2025-12-20 * "CAFE NORTE" "CAFE NORTE"
+  filing_account: "Liabilities:Payflow"
+  time: "09:12"
+  Liabilities:Payflow  -4.50 EUR
