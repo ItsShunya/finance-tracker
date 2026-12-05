@@ -1,0 +1,8 @@
+;; Account: Assets:Zero-Sum-Accounts:Payroll
+;; Date: 2025-12-31
+;; Name: 
+
+2025-12-31 * "EMPRESA DE EJEMPLO SL" "Paga extra"
+  Income:Salary                     -2000.00 EUR
+  Expenses:Financial:Taxes:IRPF       300.00 EUR
+  Assets:Zero-Sum-Accounts:Payroll   1700.00 EUR

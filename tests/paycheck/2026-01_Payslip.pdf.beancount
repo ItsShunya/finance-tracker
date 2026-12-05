@@ -1,0 +1,11 @@
+;; Account: Assets:Zero-Sum-Accounts:Payroll
+;; Date: 2026-01-31
+;; Name: 
+
+2026-01-31 * "EMPRESA DE EJEMPLO SL" "Nómina"
+  Income:Salary                            -3360.50 EUR
+  Expenses:Health:Insurance                   40.00 EUR
+  Liabilities:Payflow                        160.50 EUR
+  Expenses:Financial:Taxes:IRPF              410.00 EUR
+  Expenses:Financial:Taxes:SocialSecurity    171.64 EUR
+  Assets:Zero-Sum-Accounts:Payroll          2578.36 EUR
