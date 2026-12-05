@@ -27,6 +27,13 @@ jobs:
       - name: Importer tests
         run: uv run python -m tests.importers test
 
+      # The Payflow converter reads screenshots with it.
+      - name: Install tesseract
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+
+      - name: Converter tests
+        run: uv run python -m tests.converters
+
   docker:
     name: Build image
     runs-on: ubuntu-latest

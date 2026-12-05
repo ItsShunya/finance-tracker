@@ -14,7 +14,8 @@ It follows the layout recommended by beangulp: importers, ledger and documents a
 
 - `config.py`: entry point. Sets up one importer per account and runs beangulp.
 - `src/`
-  - `importers/`: one importer per bank (CaixaBank, Paypal, Revolut, N26, MyInvestor).
+  - `importers/`: one importer per bank (CaixaBank, Paypal, Revolut, N26, MyInvestor, Payflow).
+  - `converters/`: turns the Payflow screenshots into CSV, since the app has no export.
   - `readers/`: generic CSV and OFX readers the importers build on.
   - `transactions/`: turns the parsed rows into Beancount transactions and balances.
   - `util/`: small helpers.
@@ -32,7 +33,9 @@ cd Personal-Finances
 uv sync
 ```
 
-uv downloads Python 3.13 if you don't have it. If you use Nix, `nix develop` gives you Python, uv, make, git and ssh, and makes uv use that Python instead:
+The Payflow converter also needs [tesseract](https://github.com/tesseract-ocr/tesseract) to read the screenshots (`tesseract-ocr` on Debian and Ubuntu).
+
+uv downloads Python 3.13 if you don't have it. If you use Nix, `nix develop` gives you Python, uv, make, git, ssh and tesseract, and makes uv use that Python instead:
 
 ```bash
 nix develop
@@ -46,10 +49,11 @@ uv sync
 
 Everything goes through `make`; run it without arguments to see the targets. At the start of every month:
 
-1. Download last month's statements into `documents/<Bank>/`, named `YYYY-MM-<Bank>.<ext>`.
-2. CaixaBank only exports Norma 43 (CSB43), so convert it to OFX:
+1. Download last month's statements into `documents/<Bank>/`, named `YYYY-MM-<Bank>.<ext>`. Payflow has no export, so take screenshots of the month in the app instead (see [Payflow](#payflow)).
+2. CaixaBank only exports Norma 43 (CSB43), so convert it to OFX, and turn the Payflow screenshots into CSV:
    ```bash
    make caixabank-ofx IN=~/Downloads/<file>
+   make payflow-csv IN="~/Downloads/Screenshot_*.jpg"
    ```
 3. Extract the transactions:
    ```bash
@@ -83,6 +87,20 @@ The index funds I hold at MyInvestor are commodities named by their ISIN, bought
 `make prices` runs [bean-price](https://github.com/beancount/beanprice) and appends one price per weekday since the last one to `ledger/prices.bean`. Fava and the dashboards use them to value the funds, so the gains show up without logging anything by hand. MyInvestor doesn't export a price history, which is why the prices come from Yahoo.
 
 To add a fund, add its commodity like the one above and its name, as it appears in the MyInvestor export, to `funds` in `config.py`.
+
+## Payflow
+
+Payflow is the flexible pay card I use for meals and public transport. What I spend with it comes out of the next month's gross salary, so it never shows up in the bank. The app can't export anything, so `src/converters/payflow.py` reads screenshots of it with tesseract and writes a CSV per month. The CSVs are what goes in `documents/`, the screenshots can be thrown away after.
+
+In the app, open *Flexible Benefits Consumption*, filter by month and take screenshots from the monthly summary at the top down to the 1st. They can overlap, and you can do several months in one go as long as the screenshots stay in the order you took them. Then:
+
+```bash
+make payflow-csv IN="~/Downloads/Screenshot_*.jpg"
+```
+
+writes `documents/Payflow/YYYY-MM-Payflow.csv` for every month in them. It checks each month's payments against the summary and warns if they don't add up, which means a screenshot is missing or something was misread. Have a look at the CSV before importing it: long names come out cut, like in the app.
+
+The importer books each payment on `Liabilities:Payflow` at its full price, not the "Your cost" the app shows, because the tax saving already shows up in the payroll as less IRPF. The CSV keeps "Your cost" and "Saved" anyway.
 
 ## Dashboards
 

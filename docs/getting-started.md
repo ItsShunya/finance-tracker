@@ -26,6 +26,7 @@ documents/
 ├── Paypal/2026-10-Paypal.csv
 ├── Revolut/2026-10-Revolut.csv
 ├── MyInvestor/2026-10-MyInvestor.csv
+├── Payflow/2026-10-Payflow.csv      made from screenshots by make payflow-csv
 └── N26/
     ├── Checking/2026-10-N26_Checking.csv
     └── Savings/2026-10-N26_Saving.csv
@@ -95,7 +96,7 @@ The paths for each bank are in the `extract-*` targets of the `Makefile`. If you
 Every month:
 
 1. Download last month's statements into `documents/`, named as above.
-2. CaixaBank only exports Norma 43, so convert it: `make caixabank-ofx IN=~/Downloads/<file>`.
+2. CaixaBank only exports Norma 43, so convert it: `make caixabank-ofx IN=~/Downloads/<file>`. Payflow has no export at all, so its screenshots go through `make payflow-csv` (see the README).
 3. `make extract`. Banks with no document, or with a `.bean` already there, are skipped. Use `MONTH=2026-10` for another month.
 4. Go through the new `.bean` files and fix or add the categories. A transaction looks like this:
 

@@ -24,6 +24,9 @@
               pkgs.gnumake
               pkgs.git
               pkgs.openssh
+              # Reads the Payflow screenshots. English only, all the
+              # languages are 1 GB.
+              (pkgs.tesseract.override { enableLanguages = [ "eng" ]; })
             ];
 
             # Shared libraries that prebuilt wheels (numpy, scikit-learn...)

@@ -22,15 +22,17 @@ define extract
 	else mkdir -p $(dir $(2)) && $(EXTRACT) -o $(2) $(1); fi
 endef
 
-.PHONY: help caixabank-ofx identify extract extract-caixabank extract-paypal \
-	extract-revolut extract-n26 extract-myinvestor prices check lint test \
-	test-generate fava deploy restart shell
+.PHONY: help caixabank-ofx payflow-csv identify extract extract-caixabank \
+	extract-paypal extract-revolut extract-n26 extract-myinvestor \
+	extract-payflow prices check lint test test-generate fava deploy restart \
+	shell
 
 help:
 	@echo "make caixabank-ofx IN=file  convert a CaixaBank CSB43 export to OFX"
+	@echo "make payflow-csv IN=files   read Payflow screenshots into a CSV per month"
 	@echo "make identify               check the importers find the documents"
 	@echo "make extract                extract every bank for MONTH (default $(MONTH))"
-	@echo "make extract-<bank>         caixabank, paypal, revolut, n26 or myinvestor"
+	@echo "make extract-<bank>         caixabank, paypal, revolut, n26, myinvestor or payflow"
 	@echo "make prices                 fetch the daily fund prices since the last run"
 	@echo "make check                  run bean-check on the ledger"
 	@echo "make lint                   run ruff, same as CI"
@@ -44,11 +46,16 @@ help:
 caixabank-ofx:
 	uv run csb2format -f ofx $(IN) documents/CaixaBank/$(MONTH)-CaixaBank.ofx
 
+# Writes documents/Payflow/YYYY-MM-Payflow.csv for every month in the
+# screenshots, see src/converters/payflow.py.
+payflow-csv:
+	uv run python -m src.converters.payflow $(IN) -o documents/Payflow
+
 identify:
 	uv run config.py identify documents
 
 extract: extract-caixabank extract-paypal extract-revolut extract-n26 \
-	extract-myinvestor
+	extract-myinvestor extract-payflow
 
 extract-caixabank:
 	$(call extract,documents/CaixaBank/$(MONTH)-CaixaBank.ofx,ledger/Caixabank/$(YEAR)/$(MONTH)-caixabank.bean)
@@ -66,6 +73,9 @@ extract-n26:
 extract-myinvestor:
 	$(call extract,documents/MyInvestor/$(MONTH)-MyInvestor.csv,ledger/MyInvestor/$(YEAR)/$(MONTH)-myinvestor.bean)
 
+extract-payflow:
+	$(call extract,documents/Payflow/$(MONTH)-Payflow.csv,ledger/Payflow/$(YEAR)/$(MONTH)-payflow.bean)
+
 # Appends the fund prices missing since the last price in the ledger, one
 # per weekday, for every commodity with a `price:` source in accounts.bean.
 # Yahoo repeats the last price on days it doesn't have yet, uniq drops them.
@@ -81,6 +91,7 @@ lint:
 
 test:
 	uv run python -m tests.importers test
+	uv run python -m tests.converters
 
 test-generate:
 	uv run python -m tests.importers generate
