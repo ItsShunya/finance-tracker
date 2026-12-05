@@ -53,8 +53,8 @@ Each importer is wrapped with smart_importer's `PredictPostings` and `PredictPay
 
 ```
 ledger/
-├── main.bean        includes everything below
-├── options.bean     title, currencies, fava options and plugins
+├── main.bean        options, plugins and includes everything below
+├── options.bean     fava options and extensions, zero-sum accounts
 ├── accounts.bean    commodities and open directives
 ├── opening.bean     opening balances
 ├── budget.bean      fava budgets
@@ -66,9 +66,13 @@ ledger/
         └── ...
 ```
 
-`main.bean` only includes the settings files and each bank's year file:
+`main.bean` has the options and plugins, then includes the settings files and each bank's year file:
 
 ```beancount
+option "title" "Victor's Personal Finances"
+option "operating_currency" "EUR"
+plugin "beancount_reds_plugins.zerosum.zerosum" "{...}"
+
 include "options.bean"
 include "accounts.bean"
 include "budget.bean"
@@ -86,7 +90,7 @@ include "2026-01-caixabank.bean"
 include "2026-02-caixabank.bean"
 ```
 
-In `options.bean`, change the title and currencies. Keep the `fava_dashboards` extension. The zero-sum plugin matches transfers between your own accounts: book both sides to `Assets:Zero-Sum-Accounts:Bank-Account-Transfers` and it pairs them up.
+In `main.bean`, change the title and currencies. Options and plugins have to be there: Beancount silently ignores them in included files. Keep the `fava_dashboards` extension in `options.bean`. The zero-sum plugin matches transfers between your own accounts: book both sides to `Assets:Zero-Sum-Accounts:Bank-Account-Transfers` and it pairs them up, moving them to `Assets:ZSA-Matched`. Whatever is left on a zero-sum account is missing its other half.
 
 Every account you use must be opened in `accounts.bean`, or `make check` will complain.
 

@@ -150,24 +150,23 @@ class PaycheckImporter(Importer):
         """Tell whether a payslip is already in the ledger.
 
         beangulp's default would take the salary deposit in the bank as a
-        duplicate, since it has the same amount on the same account. It
-        has the opposite sign, though.
+        duplicate, since it has the same amount on the same account. The
+        account isn't compared either: once matched, the zerosum plugin
+        moves the net pay to ZSA-Matched.
 
         Args:
             entry: An extracted transaction.
             other: An entry from the ledger.
 
         Returns:
-            True if it's the same payslip: same date and net pay.
+            True if it's the same payslip: same company, date and net pay.
         """
-        net = entry.postings[-1]
+        net = entry.postings[-1].units
         return (
             isinstance(other, Transaction)
             and other.date == entry.date
-            and any(
-                p.account == net.account and p.units == net.units
-                for p in other.postings
-            )
+            and other.payee == entry.payee
+            and net in [p.units for p in other.postings]
         )
 
     def match(self, mapping: dict[str, str], name: str) -> str | None:

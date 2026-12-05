@@ -9,6 +9,7 @@ import sys
 from os import path
 
 import beangulp
+from beancount.core.data import Transaction
 from smart_importer import PredictPayees, PredictPostings
 
 from src.importers import (
@@ -107,7 +108,32 @@ CONFIG = [
     for importer in IMPORTERS.values()
 ]
 
-HOOKS = []
+
+def zero_sum_accounts(extracted, existing):
+    """Book transfers on the zero-sum accounts, never on ZSA-Matched.
+
+    The zerosum plugin moves the postings it matches to ZSA-Matched, and
+    smart_importer learns from the ledger after that, so it suggests them.
+    """
+
+    def fix(entry):
+        if not isinstance(entry, Transaction):
+            return entry
+        postings = [
+            p._replace(
+                account=p.account.replace("ZSA-Matched", "Zero-Sum-Accounts")
+            )
+            for p in entry.postings
+        ]
+        return entry._replace(postings=postings)
+
+    return [
+        (file, [fix(e) for e in entries], account, importer)
+        for file, entries, account, importer in extracted
+    ]
+
+
+HOOKS = [zero_sum_accounts]
 
 # Override the header on extracted text (if desired).
 # extract.HEADER = ';; -*- mode: org; mode: beancount; coding: utf-8; -*-\n'
